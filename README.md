@@ -21,13 +21,13 @@ API REST do portal Falas, construída com NestJS e PostgreSQL.
 2. Nesta pasta, inicie o banco:
 
    ```powershell
-   docker compose up -d
+   docker compose up -d postgres
    ```
 
 3. Nesta pasta, instale dependências e crie as tabelas:
 
    ```powershell
-   npm install
+   npm install --legacy-peer-deps
    npm run db:migrate
    ```
 
@@ -52,6 +52,50 @@ API REST do portal Falas, construída com NestJS e PostgreSQL.
 
 A API fica em `http://localhost:3000/api`; o frontend Angular usa um proxy de desenvolvimento para encaminhar `/api` à API.
 O PostgreSQL fica acessível em `localhost:5433`, pois a porta padrão `5432` já estava ocupada nesta máquina.
+
+## Deploy com Docker Compose / Coolify
+
+O Compose cria dois contêineres na mesma rede: a API acessa o PostgreSQL pelo
+nome `postgres` e pela porta interna `5432`. A API aguarda o banco ficar pronto
+e aplica as migrações pendentes antes de iniciar.
+
+1. Configure as variáveis no Coolify ou em um arquivo `.env` no servidor:
+   - `POSTGRES_USER`, `POSTGRES_PASSWORD` e `POSTGRES_DB`: credenciais e nome do banco.
+   - `DOCKER_DATABASE_URL`: URL com as mesmas credenciais, usando `postgres:5432`,
+     por exemplo `postgresql://falas_app:SENHA@postgres:5432/falas`.
+     Codifique caracteres especiais do usuário e da senha para uso em uma URL.
+   - `JWT_SECRET`: segredo aleatório de pelo menos 32 caracteres.
+   - `WEB_ORIGIN`: URL pública do frontend, incluindo protocolo e sem barra final.
+   - `API_PORT`: porta publicada no servidor (padrão `3000`).
+2. No Coolify, crie uma aplicação Docker Compose apontando para este repositório
+   e configure o domínio da API para a porta interna `3000`. Ou execute no servidor:
+
+   ```sh
+   docker compose up -d --build
+   ```
+
+Os volumes `falas-postgres-data` e `falas-uploads` preservam, respectivamente, o
+banco e as imagens entre recriações dos contêineres. Faça backup de ambos e não
+remova os volumes ao atualizar. A porta `5433` do PostgreSQL também é publicada
+no servidor; restrinja seu acesso em produção.
+
+O build usa `--legacy-peer-deps` devido ao conflito existente entre as versões
+de `@nestjs/jwt` e NestJS declaradas no projeto.
+
+Para criar o administrador dentro do contêiner da API, informe o e-mail e leia a
+senha sem ecoá-la no terminal:
+
+```bash
+export ADMIN_EMAIL=admin@exemplo.com
+read -rs ADMIN_PASSWORD
+export ADMIN_PASSWORD
+docker compose exec -e ADMIN_EMAIL -e ADMIN_PASSWORD api node dist/scripts/create-admin.js
+unset ADMIN_EMAIL ADMIN_PASSWORD
+```
+
+O `DATABASE_URL` usado pela execução local deve continuar apontando para
+`localhost:5433`; o Compose usa `DOCKER_DATABASE_URL` para a rede interna.
+Execute apenas uma instância da API durante a aplicação das migrações.
 
 ### Contas locais de desenvolvimento
 
