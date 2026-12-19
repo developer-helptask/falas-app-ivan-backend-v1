@@ -80,7 +80,9 @@ remova os volumes ao atualizar. A porta `5433` do PostgreSQL também é publicad
 no servidor; restrinja seu acesso em produção.
 
 O build usa `--legacy-peer-deps` devido ao conflito existente entre as versões
-de `@nestjs/jwt` e NestJS declaradas no projeto.
+de `@nestjs/jwt` e NestJS declaradas no projeto. As dependências de
+desenvolvimento são instaladas para compilar a API mesmo quando o Coolify
+define `NODE_ENV=production` e são removidas antes da imagem final.
 
 Para criar o administrador dentro do contêiner da API, informe o e-mail e leia a
 senha sem ecoá-la no terminal:
