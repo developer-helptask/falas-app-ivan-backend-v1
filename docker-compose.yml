@@ -1,6 +1,23 @@
 name: falas
 
 services:
+  api:
+    build: .
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: ${DOCKER_DATABASE_URL:-}
+      JWT_SECRET: ${JWT_SECRET:-}
+      WEB_ORIGIN: ${WEB_ORIGIN:-}
+    ports:
+      - '${API_PORT:-3000}:3000'
+    volumes:
+      - falas-uploads:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   postgres:
     image: postgres:17-alpine
     restart: unless-stopped
@@ -20,3 +37,4 @@ services:
 
 volumes:
   falas-postgres-data:
+  falas-uploads:
